@@ -1,0 +1,81 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;font-family:Vazirmatn,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{background:radial-gradient(120% 60% at 50% 0,#2a1b5e,#0a0914 60%) fixed #0a0914;color:#fff;min-height:100vh;padding:12px 12px 100px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button,label{cursor:pointer;border:0;background:none;color:inherit;font-size:13px;transition:transform .15s,background .25s}button:active,label:active{transform:scale(.92)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}@keyframes float{50%{transform:translateY(-10px)}}@keyframes ring{0%{box-shadow:0 0 0 0 #8b6cff99}100%{box-shadow:0 0 0 24px #8b6cff00}}
+.glass{background:#ffffff0f;border:1px solid #ffffff1a;border-radius:22px;backdrop-filter:blur(16px)}
+#status{font-size:12px;text-align:center;padding:6px;color:#ffb86b}
+#drop{height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:up .5s}
+#drop .ic{width:110px;height:110px;border-radius:36px;display:grid;place-items:center;background:linear-gradient(135deg,#8b6cff,#ff5fa2);animation:float 3s ease-in-out infinite}
+#drop .ic svg{width:52px;height:52px}#drop b{font-size:24px}#drop span{opacity:.6;font-size:13px}
+#view{display:flex;justify-content:center;padding:10px;animation:up .4s}
+#stage{position:relative;overflow:hidden;border-radius:14px;direction:ltr;touch-action:none;user-select:none}
+#stage>img,#stage>video{display:block;max-width:100%;max-height:40vh;pointer-events:none}
+#txt{position:absolute;transform:translate(-50%,-50%);white-space:pre;text-align:center;direction:rtl;paint-order:stroke;pointer-events:none;transition:left .12s,top .12s}
+.pane{margin-top:10px;padding:14px;animation:up .3s}
+textarea{width:100%;background:#0004;color:#fff;border:1px solid #ffffff22;border-radius:14px;padding:12px;font-size:16px;outline:0;resize:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{background:#ffffff12;border:2px solid transparent;border-radius:16px;padding:12px 6px}.on{border-color:#8b6cff!important;background:#8b6cff40!important}
+.card b{display:block;font-size:20px;line-height:1.8}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px}
+.dot{width:36px;height:36px;border-radius:50%;border:2px solid #fff5}
+input[type=range]{flex:1;accent-color:#8b6cff}input[type=color]{width:36px;height:36px;border:0;background:none}
+#pad{display:grid;grid-template-columns:repeat(3,38px);gap:5px;direction:ltr;margin:12px auto 0;width:max-content}#pad button{height:30px;border-radius:8px;background:#ffffff14}
+nav{position:fixed;inset:auto 10px 10px;display:flex;padding:6px;z-index:2;background:#17142bee}
+nav button,nav label{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:16px;opacity:.6;font-size:11px}nav .sel{opacity:1;background:#8b6cff40}
+</style></head><body>
+<input id="file" type="file" accept="image/*,video/*" hidden><div id="status"></div>
+<label id="drop" class="glass" for="file"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><b>آپلود کن</b><span>عکس، ویدیو یا گیف تا ۲۰ مگابایت</span></label>
+<div id="ed" hidden>
+<div id="view" class="glass"><div id="stage"><div id="txt"></div></div></div>
+<div class="pane glass"><textarea id="t" rows="2" maxlength="200">سلام</textarea><div class="row">اندازه<input id="z" type="range" min="0.5" max="2.2" step="0.1" value="1"></div><div id="pad"></div></div>
+<div class="pane glass" hidden><div class="grid" id="fonts"></div></div>
+<div class="pane glass" hidden><div class="row" id="colors"><input id="c" type="color" value="#ffffff"></div><div class="row">دور متن<input id="k" type="checkbox" checked><input id="s" type="color" value="#000000"></div></div>
+<div class="pane glass" hidden><div class="grid" id="fx"></div><div class="row grid" id="outs"></div></div>
+<nav class="glass"></nav></div>
+<script>
+const tg=Telegram.WebApp,$=i=>document.getElementById(i),H={'X-Init-Data':tg.initData},API=(new URLSearchParams(location.search).get('api')||'').replace(/\/$/,'');
+tg.ready();tg.expand();tg.disableVerticalSwipes?.();tg.setHeaderColor?.('#2a1b5e');
+const G=[['#f00','#fa0','#ff0','#0b4','#08f','#80f'],['#ff0','#f60','#b00'],['#ff5e4d','#ffc371','#783c8c'],['#dcfaff','#78c8ff','#1e5ac8']];
+const st={font:0,g:null,fx:'',out:'gif',x:0,y:0};let file,sub=false;
+const svg=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
+function add(box,html,fn,on,cls='card'){const b=document.createElement('button');b.className=cls+(on?' on':'');b.innerHTML=html;
+b.onclick=()=>{if(fn()===false)return;[...$(box).children].forEach(n=>n.classList.remove('on'));b.classList.add('on');draw();tg.HapticFeedback?.selectionChanged()};$(box).append(b);return b}
+['#ffffff','#000000','#dc1e1e','#fad214','#286ef0','#28b45a'].forEach((c,i)=>add('colors','',()=>{st.g=null;$('c').value=c},!i,'dot').style.background=c);
+G.forEach((g,i)=>add('colors','',()=>{st.g=i},0,'dot').style.background='linear-gradient('+g+')');
+[['','✨','عادی'],['fast','⚡️','تند'],['slow','🐢','آهسته'],['rev','⏪','برعکس'],['boom','🔁','بومرنگ']].forEach(([k,e,n],i)=>add('fx','<b>'+e+'</b>'+n,()=>{if(k&&!sub){tg.showAlert('جلوه‌ها مخصوص مشترک‌هاست. تو ربات /subscribe بزن.');return false}st.fx=k},!i));
+add('outs','<b>🎞</b>GIF',()=>{st.out='gif'},1);add('outs','<b>🧩</b>استیکر',()=>{st.out='sticker'});
+for(const y of[-.35,0,.35])for(const x of[-.3,0,.3]){const b=document.createElement('button');b.textContent='•';b.onclick=()=>{st.x=x;st.y=y;draw();tg.HapticFeedback?.selectionChanged()};$('pad').append(b)}
+function fontList(names){$('fonts').innerHTML='';names.forEach((n,i)=>{const b=add('fonts','<b>سلام</b><small></small>',()=>{st.font=i},i===st.font);b.querySelector('small').textContent=n;b.querySelector('b').style.fontFamily='f'+i})}
+fontList(['Bahman','DigiGhaf']);
+(async()=>{try{const r=await fetch(API+'/api/me',{headers:H});if(!r.ok)throw r.status;const me=await r.json();sub=me.sub;fontList(me.fonts);
+me.fonts.forEach(async(n,i)=>{const f=await fetch(API+'/font/'+i,{headers:H});if(f.ok){document.fonts.add(await new FontFace('f'+i,await f.arrayBuffer()).load());draw()}})}
+catch(e){$('status').textContent=e===401?'از دکمه‌ی منوی ربات بازش کن':'به سرور ربات وصل نیست؛ bot.py و cloudflared و API_URL رو چک کن ('+e+')'}})();
+function draw(){const e=$('txt'),g=st.g;e.textContent=$('t').value;
+Object.assign(e.style,{fontFamily:'f'+st.font+',Vazirmatn',fontSize:$('stage').clientWidth*.1*$('z').value+'px',left:50+st.x*100+'%',top:50+st.y*100+'%',webkitTextStroke:$('k').checked?'4px '+$('s').value:'0',
+background:g===null?'none':'linear-gradient(90deg,'+G[g]+')',webkitBackgroundClip:g===null?'border-box':'text',color:$('c').value,webkitTextFillColor:g===null?$('c').value:'transparent'})}
+['t','z','c','s','k'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='c')st.g=null;draw()}));
+const nav=document.querySelector('nav'),panes=document.querySelectorAll('.pane');
+[['متن','M4 6V4h16v2M12 4v16M9 20h6'],['فونت','M4 20 10 4l6 16M6 15h8M19 12v8'],['رنگ','M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z'],['جلوه','M13 2 4 14h7l-1 8 9-12h-7z']].forEach(([n,p],i)=>{const b=document.createElement('button');b.innerHTML=svg(p)+n;
+b.onclick=()=>{[...nav.children].forEach((c,j)=>c.classList.toggle('sel',i===j));panes.forEach((c,j)=>c.hidden=i!==j)};nav.append(b)});
+nav.children[0].classList.add('sel');
+nav.insertAdjacentHTML('beforeend','<label for="file">'+svg('M4 5h16v14H4zM4 15l5-5 8 9')+'فایل</label>');
+const lib=document.createElement('button');lib.innerHTML=svg('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4')+'کتابخانه';lib.onclick=()=>tg.switchInlineQuery('',['users','groups','channels']);nav.append(lib);
+$('file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(f.size>20*1024*1024)return tg.showAlert('فایل بزرگ‌تر از ۲۰ مگابایته');
+file=f;const v=f.type.startsWith('video'),m=document.createElement(v?'video':'img');if(v)m.muted=m.loop=m.autoplay=m.playsInline=true;
+m.onload=m.onloadeddata=draw;m.src=URL.createObjectURL(f);$('stage').querySelectorAll('img,video').forEach(n=>n.remove());$('stage').prepend(m);
+$('drop').hidden=true;$('ed').hidden=false;tg.MainButton.setParams({text:'✨ ساخت و ارسال تو چت',color:'#8b6cff',is_visible:true})};
+let d;const s=$('stage'),cl=v=>Math.max(-.5,Math.min(.5,v));
+s.onpointerdown=e=>{e.preventDefault();d=[e.clientX,e.clientY,st.x,st.y];s.setPointerCapture(e.pointerId)};
+s.onpointermove=e=>{if(!d)return;st.x=cl(d[2]+(e.clientX-d[0])/s.clientWidth);st.y=cl(d[3]+(e.clientY-d[1])/s.clientHeight);draw()};
+s.onpointerup=s.onpointercancel=()=>d=null;
+tg.MainButton.onClick(async()=>{const fd=new FormData();fd.append('file',file);
+fd.append('settings',JSON.stringify({...st,t:$('t').value,z:+$('z').value,c:$('c').value,s:$('s').value,k:$('k').checked}));
+tg.MainButton.showProgress();try{const r=await fetch(API+'/api/make',{method:'POST',headers:H,body:fd});if(!r.ok)throw r.status;
+tg.showAlert('رفت برای ساخت ✨ خروجی تو چت ربات میاد.',()=>tg.close())}catch(e){tg.showAlert('ارسال نشد ('+e+'). سرور ربات رو چک کن.')}tg.MainButton.hideProgress()});
+</script></body></html>
